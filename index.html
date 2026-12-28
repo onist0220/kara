@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIY 教程整理</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text, #000);
+  font-size: 14px;
+  min-height: 100vh;
+}
+:root {
+  --bg: #EEECE5;
+  --card: #D9D5CA;
+  --border: #C2BBAE;
+  --primary: #A49B8D;
+  --accent: #746D63;
+  --text: #000;
+  --text-inv: #fff;
+}
+button { cursor: pointer; font-family: inherit; font-size: 13px; }
+input, select, textarea { font-family: inherit; font-size: 13px; }
+
+/* 顶部栏 */
+header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50;
+  flex-wrap: wrap;
+}
+header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 120px; }
+header .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+header button, header select {
+  padding: 6px 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); border-radius: 4px;
+}
+header button:hover { background: var(--primary); color: #fff; }
+.view-switch { display: flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.view-switch button { border: none; border-radius: 0; padding: 6px 10px; background: var(--bg); }
+.view-switch button.active { background: var(--accent); color: #fff; }
+
+/* 大类 tab */
+.category-tabs {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.cat-tab {
+  display: flex; align-items: center; gap: 4px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s;
+}
+.cat-tab:hover { background: var(--border); }
+.cat-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cat-tab.dragging { opacity: .4; }
+.cat-tab .cat-edit, .cat-tab .cat-del {
+  border: none; background: transparent; padding: 0 2px;
+  color: inherit; font-size: 12px; opacity: .6;
+}
+.cat-tab .cat-edit:hover, .cat-tab .cat-del:hover { opacity: 1; }
+.cat-add {
+  padding: 6px 10px; border: 1px dashed var(--border);
+  background: transparent; color: var(--text); border-radius: 4px;
+}
+
+/* 标签筛选 */
+.tag-filter {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+.filter-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-right: 6px; }
+.mode-btn { border: none; padding: 4px 8px; background: var(--bg); color: var(--text); font-size: 12px; }
+.mode-btn.active { background: var(--accent); color: #fff; }
+.tag-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 12px;
+  font-size: 12px; cursor: pointer; user-select: none;
+  border: 2px solid transparent;
+}
+.tag-chip.small { padding: 1px 7px; font-size: 11px; cursor: default; }
+.tag-chip.selected { border-color: #000; box-shadow: 0 0 0 1px #fff inset; }
+.tag-chip:hover { filter: brightness(1.05); }
+.tag-filter .add-tag, .tag-filter .manage-tags {
+  padding: 4px 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); border-radius: 4px; font-size: 12px;
+}
+.muted { color: #666; font-size: 12px; }
+
+/* 排序栏 */
+.sort-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.sort-bar select, .sort-bar button {
+  padding: 4px 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); border-radius: 4px; font-size: 12px;
+}
+
+/* 多选工具栏 */
+.selection-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 20px;
+  background: var(--accent); color: #fff;
+  font-size: 13px;
+}
+.selection-bar button {
+  padding: 4px 10px; border: 1px solid #fff;
+  background: transparent; color: #fff; border-radius: 4px;
+}
+.selection-bar button.danger { background: #c0392b; border-color: #c0392b; }
+
+/* 内容区 */
+.content { padding: 16px 20px 80px; }
+.empty {
+  text-align: center; padding: 60px 20px;
+  color: #666; font-size: 14px;
+}
+.empty button {
+  margin-top: 12px; padding: 8px 16px;
+  border: 1px solid var(--border); background: var(--card); border-radius: 4px;
+}
+.card-grid { display: grid; gap: 14px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  position: relative;
+  transition: box-shadow .15s;
+}
+.card:hover { box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.card-cover {
+  position: relative; width: 100%; aspect-ratio: 4/3;
+  background: var(--border); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.no-cover { color: #fff; font-size: 12px; opacity: .8; }
+.card-check {
+  position: absolute; top: 6px; left: 6px;
+  width: 18px; height: 18px; cursor: pointer;
+  accent-color: var(--accent);
+}
+.card-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.title-input {
+  width: 100%; padding: 5px 7px;
+  border: 1px solid transparent; border-radius: 4px;
+  background: var(--bg); color: var(--text);
+  font-size: 14px; font-weight: 600;
+}
+.title-input:focus { outline: none; border-color: var(--primary); background: #fff; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
+.card-meta { font-size: 11px; color: #555; }
+.card-del {
+  align-self: flex-end; padding: 2px 8px;
+  border: 1px solid var(--border); background: transparent;
+  color: #a33; border-radius: 4px; font-size: 11px;
+}
+.card-del:hover { background: #a33; color: #fff; }
+
+/* 详细视图 */
+.detail-list { display: flex; flex-direction: column; gap: 6px; }
+.detail-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.detail-row .row-check { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.detail-row .row-thumb {
+  width: 48px; height: 48px; flex-shrink: 0;
+  background: var(--border); border-radius: 4px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.detail-row .row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.detail-row .title-input { flex: 1; min-width: 100px; }
+.detail-row .row-tags { display: flex; gap: 4px; flex-wrap: wrap; max-width: 240px; }
+.detail-row .row-time { font-size: 12px; color: #555; white-space: nowrap; }
+.detail-row .row-del {
+  padding: 2px 8px; border: 1px solid var(--border);
+  background: transparent; color: #a33; border-radius: 4px; font-size: 11px;
+}
+.detail-row .row-del:hover { background: #a33; color: #fff; }
+
+/* 弹窗 */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px;
+}
+.modal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 100%; max-width: 720px;
+  max-height: 90vh; overflow-y: auto;
+  padding: 20px;
+  position: relative;
+}
+.modal h2 { margin: 0 0 14px; font-size: 16px; }
+.modal-close {
+  position: absolute; top: 10px; right: 12px;
+  border: none; background: transparent; font-size: 18px; color: var(--text);
+}
+.modal label { display: block; font-size: 12px; color: #555; margin: 10px 0 4px; }
+.modal input[type="text"], .modal textarea, .modal select {
+  width: 100%; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: #fff; color: var(--text);
+}
+.modal textarea { min-height: 70px; resize: vertical; }
+.detail-cover {
+  width: 100%; max-height: 260px; object-fit: contain;
+  background: var(--border); border-radius: 4px; margin-top: 6px;
+  display: block;
+}
+.image-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px; margin-top: 8px;
+}
+.image-item {
+  position: relative; aspect-ratio: 1/1;
+  border: 1px solid var(--border); border-radius: 4px;
+  overflow: hidden; background: var(--border);
+}
+.image-item img { width: 100%; height: 100%; object-fit: cover; }
+.image-item .img-actions {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  display: flex; gap: 2px; padding: 3px;
+  background: rgba(0,0,0,.55);
+}
+.image-item .img-actions button {
+  flex: 1; border: none; background: transparent; color: #fff;
+  font-size: 10px; padding: 2px;
+}
+.image-item .img-actions button:hover { background: rgba(255,255,255,.2); }
+.image-item.is-cover { border: 2px solid var(--accent); }
+.link-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.link-row { display: flex; gap: 6px; align-items: center; }
+.link-row input { flex: 1; }
+.link-row button {
+  padding: 4px 8px; border: 1px solid var(--border);
+  background: var(--card); border-radius: 4px; font-size: 12px;
+}
+.detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.detail-tag-edit {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 12px; font-size: 12px;
+}
+.detail-tag-edit button {
+  border: none; background: transparent; color: inherit; font-size: 11px; padding: 0 2px;
+}
+.note-text { font-size: 12px; color: #444; line-height: 1.6; white-space: pre-wrap; }
+.detail-time { font-size: 12px; color: #666; margin-top: 10px; }
+
+/* 通用小按钮 */
+.btn {
+  padding: 6px 12px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); border-radius: 4px;
+}
+.btn:hover { background: var(--primary); color: #fff; }
+.btn.danger { background: #c0392b; color: #fff; border-color: #c0392b; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 提示 */
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #222; color: #fff; padding: 10px 18px; border-radius: 6px;
+  font-size: 13px; z-index: 200; opacity: 0; transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DIY 教程整理</h1>
+  <div class="controls">
+    <button id="themeBtn">切换主题</button>
+    <div class="view-switch" id="viewSwitch">
+      <button data-view="large">大</button>
+      <button data-view="medium">中</button>
+      <button data-view="small">小</button>
+      <button data-view="detail">详细</button>
+    </div>
+    <button id="exportBtn">导出备份</button>
+    <button id="importBtn">导入备份</button>
+    <input type="file" id="importFile" accept=".zip" style="display:none">
+  </div>
+</header>
+
+<nav class="category-tabs" id="categoryTabs"></nav>
+<div class="tag-filter" id="tagFilter"></div>
+<div class="sort-bar" id="sortBar"></div>
+<div id="selectionBar"></div>
+<main class="content" id="content"></main>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== 工具 ====================
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+function formatTime(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function toast(msg, ms = 2000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ==================== IndexedDB ====================
+let dbPromise;
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open('diy-tutorials', 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function idbGet(store, key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbPut(store, key, val) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbDelete(store, key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbAllKeys(store) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAllKeys();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbClear(store) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ==================== 状态 ====================
+let state = null;
+let urlCache = new Map();
+
+// 运行时状态（不持久化）
+let filterTagIds = new Set();
+let filterMode = 'OR';
+let sortBy = 'time';
+let sortDir = 'desc';
+let selectedTutorialIds = new Set();
+
+const THEMES = {
+  1: { bg:'#EEECE5', card:'#D9D5CA', border:'#C2BBAE', primary:'#A49B8D', accent:'#746D63' },
+  2: { bg:'#F5F0EA', card:'#E7DDD3', border:'#C7C185', primary:'#D59BA8', accent:'#A45668' },
+  3: { bg:'#F1F0E8', card:'#D7E6D8', border:'#A9C8BE', primary:'#5E8C87', accent:'#2E6A67' },
+};
+
+async function loadState() {
+  const saved = await idbGet('kv', 'state');
+  if (saved && saved.categories) {
+    state = saved;
+  } else {
+    const c1 = { id: uid(), name: '第一大类', tags: [] };
+    const c2 = { id: uid(), name: '第二大类', tags: [] };
+    const c3 = { id: uid(), name: '第三大类', tags: [] };
+    state = {
+      theme: 1,
+      view: 'medium',
+      activeCategoryId: c1.id,
+      categories: [c1, c2, c3],
+      tutorials: {}
+    };
+    await saveState();
+  }
+}
+async function saveState() {
+  await idbPut('kv', 'state', state);
+}
+
+// ==================== 图片 ====================
+async function getImageBlob(id) { return idbGet('images', id); }
+async function putImageBlob(id, blob) {
+  await idbPut('images', id, blob);
+  urlCache.delete(id);
+}
+async function deleteImageBlob(id) {
+  await idbDelete('images', id);
+  const url = urlCache.get(id);
+  if (url) { URL.revokeObjectURL(url); urlCache.delete(id); }
+}
+async function getImageUrl(id) {
+  if (urlCache.has(id)) return urlCache.get(id);
+  const blob = await getImageBlob(id);
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  urlCache.set(id, url);
+  return url;
+}
+async function loadImages() {
+  const imgs = document.querySelectorAll('img[data-image-id]');
+  for (const img of imgs) {
+    if (img.src) continue;
+    const id = img.dataset.imageId;
+    const url = await getImageUrl(id);
+    if (url) img.src = url;
+  }
+}
+
+// ==================== 主题与颜色 ====================
+function applyTheme() {
+  const t = THEMES[state.theme] || THEMES[1];
+  const root = document.documentElement.style;
+  root.setProperty('--bg', t.bg);
+  root.setProperty('--card', t.card);
+  root.setProperty('--border', t.border);
+  root.setProperty('--primary', t.primary);
+  root.setProperty('--accent', t.accent);
+}
+function tagColor(name) {
+  const t = THEMES[state.theme] || THEMES[1];
+  const colors = [t.border, t.primary, t.accent];
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return colors[h % colors.length];
+}
+function tagTextColor(hex) {
+  const c = hex.replace('#', '');
+  const r = parseInt(c.substr(0, 2), 16) / 255;
+  const g = parseInt(c.substr(2, 2), 16) / 255;
+  const b = parseInt(c.substr(4, 2), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.5 ? '#000' : '#fff';
+}
+
+// ==================== 当前类别 ====================
+function currentCategory() {
+  return state.categories.find(c => c.id === state.activeCategoryId) || state.categories[0];
+}
+function findTag(cat, tagId) {
+  return (cat.tags || []).find(t => t.id === tagId);
+}
+
+// ==================== 排序 ====================
+function titleSortKey(title) {
+  const s = (title || '').trim();
+  if (!s) return { group: 3, value: '' };
+  const ch = s[0];
+  if (/[0-9]/.test(ch)) {
+    const m = s.match(/^\d+/);
+    return { group: 1, value: m ? parseInt(m[0], 10) : 0 };
+  }
+  if (/[\u4e00-\u9fff]/.test(ch) || /[a-zA-Z]/.test(ch)) {
+    return { group: 2, value: s };
+  }
+  return { group: 0, value: ch.charCodeAt(0) };
+}
+function compareTitles(a, b) {
+  const ka = titleSortKey(a), kb = titleSortKey(b);
+  if (ka.group !== kb.group) return ka.group - kb.group;
+  if (ka.group === 1 || ka.group === 0) return ka.value - kb.value;
+  if (ka.group === 2) return ka.value.localeCompare(kb.value, 'zh-Hans-CN');
+  return 0;
+}
+function sortTutorials(list, by, dir) {
+  const nonEmpty = list.filter(t => t.title && t.title.trim());
+  const empty = list.filter(t => !t.title || !t.title.trim());
+  nonEmpty.sort((a, b) => {
+    let cmp;
+    if (by === 'time') cmp = (a.createdAt || 0) - (b.createdAt || 0);
+    else cmp = compareTitles(a.title, b.title);
+    return dir === 'asc' ? cmp : -cmp;
+  });
+  if (by === 'title') return [...nonEmpty, ...empty];
+  return [...nonEmpty, ...empty];
+}
+
+// ==================== 筛选 ====================
+function getDisplayTutorials() {
+  const cat = currentCategory();
+  if (!cat) return [];
+  let list = Object.values(state.tutorials).filter(t => t.categoryId === cat.id);
+  if (filterTagIds.size > 0) {
+    list = list.filter(t => {
+      const ids = t.tagIds || [];
+      if (filterMode === 'OR') return [...filterTagIds].some(id => ids.includes(id));
+      return [...filterTagIds].every(id => ids.includes(id));
+    });
+  }
+  return sortTutorials(list, sortBy, sortDir);
+}
+
+// ==================== 渲染 ====================
+function render() {
+  applyTheme();
+  renderTabs();
+  renderTagFilter();
+  renderSortBar();
+  renderSelectionBar();
+  renderContent();
+  renderViewSwitch();
+}
+
+function renderViewSwitch() {
+  document.querySelectorAll('#viewSwitch button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === state.view);
+  });
+}
+
+function renderTabs() {
+  const el = document.getElementById('categoryTabs');
+  el.innerHTML = state.categories.map((c, i) => `
+    <div class="cat-tab ${c.id === state.activeCategoryId ? 'active' : ''}"
+         draggable="true" data-id="${c.id}" data-index="${i}">
+      <span class="cat-name">${escapeHtml(c.name)}</span>
+      <button class="cat-edit" data-id="${c.id}" title="重命名">✎</button>
+      <button class="cat-del" data-id="${c.id}" title="删除">✕</button>
+    </div>
+  `).join('') + `<button class="cat-add" id="addCategory">＋ 大类</button>`;
+  bindTabDnD();
+}
+
+function bindTabDnD() {
+  let dragIndex = null;
+  document.querySelectorAll('.cat-tab').forEach(tab => {
+    tab.addEventListener('dragstart', e => {
+      dragIndex = parseInt(tab.dataset.index);
+      tab.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    tab.addEventListener('dragend', () => {
+      tab.classList.remove('dragging');
+    });
+    tab.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+    });
+    tab.addEventListener('drop', async e => {
+      e.preventDefault();
+      const targetIndex = parseInt(tab.dataset.index);
+      if (dragIndex === null || dragIndex === targetIndex) return;
+      const [moved] = state.categories.splice(dragIndex, 1);
+      state.categories.splice(targetIndex, 0, moved);
+      await saveState();
+      render();
+    });
+  });
+}
+
+function renderTagFilter() {
+  const cat = currentCategory();
+  const el = document.getElementById('tagFilter');
+  if (!cat) { el.innerHTML = ''; return; }
+  if (!cat.tags || cat.tags.length === 0) {
+    el.innerHTML = `<span class="muted">当前大类暂无标签</span>
+      <button class="add-tag" id="addTagBtn">＋ 标签</button>`;
+    return;
+  }
+  el.innerHTML = `
+    <span class="filter-mode">
+      <button class="mode-btn ${filterMode === 'OR' ? 'active' : ''}" data-mode="OR">任一匹配 OR</button>
+      <button class="mode-btn ${filterMode === 'AND' ? 'active' : ''}" data-mode="AND">全部包含 AND</button>
+    </span>
+    ${cat.tags.map(tag => {
+      const c = tagColor(tag.name);
+      return `<span class="tag-chip ${filterTagIds.has(tag.id) ? 'selected' : ''}"
+        data-id="${tag.id}" style="background:${c};color:${tagTextColor(c)}">${escapeHtml(tag.name)}</span>`;
+    }).join('')}
+    <button class="add-tag" id="addTagBtn">＋ 标签</button>
+    <button class="manage-tags" id="manageTagsBtn">管理标签</button>
+  `;
+}
+
+function renderSortBar() {
+  const el = document.getElementById('sortBar');
+  el.innerHTML = `
+    <span>排序：</span>
+    <select id="sortBySelect">
+      <option value="time" ${sortBy === 'time' ? 'selected' : ''}>创建时间</option>
+      <option value="title" ${sortBy === 'title' ? 'selected' : ''}>标题</option>
+    </select>
+    <button id="sortDirBtn">${sortDir === 'asc' ? '↑ 升序' : '↓ 降序'}</button>
+    <span class="muted" style="margin-left:auto">排序状态不记忆，刷新后恢复默认</span>
+  `;
+}
+
+function renderSelectionBar() {
+  const el = document.getElementById('selectionBar');
+  if (selectedTutorialIds.size === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="selection-bar">
+      <span>已选 ${selectedTutorialIds.size} 个教程</span>
+      <button id="clearSelection">取消选择</button>
+      <button class="danger" id="deleteSelected">删除选中</button>
+    </div>
+  `;
+}
+
+function renderContent() {
+  const el = document.getElementById('content');
+  const list = getDisplayTutorials();
+  if (list.length === 0) {
+    el.innerHTML = `<div class="empty">
+      当前分类下还没有教程
+      <div><button id="addTutorialEmpty">＋ 添加教程</button></div>
+    </div>`;
+    return;
+  }
+  if (state.view === 'detail') {
+    el.innerHTML = `<div class="detail-list">${list.map(renderDetailRow).join('')}</div>`;
+  } else {
+    const cols = state.view === 'large' ? 2 : state.view === 'medium' ? 3 : 4;
+    el.innerHTML = `<div class="card-grid" style="grid-template-columns: repeat(${cols}, 1fr)">
+      ${list.map(renderCard).join('')}
+    </div>`;
+  }
+  loadImages();
+}
+
+function renderCard(t) {
+  const cat = currentCategory();
+  const tags = (t.tagIds || []).map(id => {
+    const tag = findTag(cat, id);
+    if (!tag) return '';
+    const c = tagColor(tag.name);
+    return `<span class="tag-chip small" style="background:${c};color:${tagTextColor(c)}">${escapeHtml(tag.name)}</span>`;
+  }).join('');
+  return `
+    <div class="card" data-id="${t.id}">
+      <div class="card-cover" data-open="${t.id}">
+        ${t.coverImageId
+          ? `<img data-image-id="${t.coverImageId}" alt="">`
+          : `<div class="no-cover">无封面</div>`}
+        <input type="checkbox" class="card-check" data-check="${t.id}" ${selectedTutorialIds.has(t.id) ? 'checked' : ''}>
+      </div>
+      <div class="card-body">
+        <input class="title-input" data-title="${t.id}" value="${escapeHtml(t.title || '')}" placeholder="输入标题">
+        <div class="card-tags">${tags}</div>
+        <div class="card-meta">上传时间：${formatTime(t.createdAt)}</div>
+        <button class="card-del" data-del="${t.id}">删除</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderDetailRow(t) {
+  const cat = currentCategory();
+  const tags = (t.tagIds || []).map(id => {
+    const tag = findTag(cat, id);
+    if (!tag) return '';
+    const c = tagColor(tag.name);
+    return `<span class="tag-chip small" style="background:${c};color:${tagTextColor(c)}">${escapeHtml(tag.name)}</span>`;
+  }).join('');
+  return `
+    <div class="detail-row" data-id="${t.id}">
+      <input type="checkbox" class="row-check" data-check="${t.id}" ${selectedTutorialIds.has(t.id) ? 'checked' : ''}>
+      <div class="row-thumb" data-open="${t.id}">
+        ${t.coverImageId ? `<img data-image-id="${t.coverImageId}" alt="">` : ''}
+      </div>
+      <input class="title-input" data-title="${t.id}" value="${escapeHtml(t.title || '')}" placeholder="输入标题">
+      <div class="row-tags">${tags}</div>
+      <div class="row-time">${formatTime(t.createdAt)}</div>
+      <button class="row-del" data-del="${t.id}">删除</button>
+    </div>
+  `;
+}
+
+// ==================== 事件委托 ====================
+document.addEventListener('click', async e => {
+  const t = e.target;
+
+  // 大类 tab 切换
+  const tab = t.closest('.cat-tab');
+  if (tab && !t.closest('.cat-edit') && !t.closest('.cat-del')) {
+    state.activeCategoryId = tab.dataset.id;
+    filterTagIds.clear();
+    selectedTutorialIds.clear();
+    await saveState();
+    render();
+    return;
+  }
+  // 大类重命名
+  const editBtn = t.closest('.cat-edit');
+  if (editBtn) {
+    e.stopPropagation();
+    const cat = state.categories.find(c => c.id === editBtn.dataset.id);
+    const name = prompt('输入新的大类名称：', cat.name);
+    if (name && name.trim()) {
+      cat.name = name.trim();
+      await saveState();
+      render();
+    }
+    return;
+  }
+  // 大类删除
+  const delCatBtn = t.closest('.cat-del');
+  if (delCatBtn) {
+    e.stopPropagation();
+    const cat = state.categories.find(c => c.id === delCatBtn.dataset.id);
+    const count = Object.values(state.tutorials).filter(x => x.categoryId === cat.id).length;
+    const msg = count > 0
+      ? `大类「${cat.name}」下有 ${count} 个教程，删除后将一并删除教程和图片，确定吗？`
+      : `确定删除大类「${cat.name}」吗？`;
+    if (!confirm(msg)) return;
+    if (count > 0 && !confirm('再次确认：此操作不可恢复，确定删除？')) return;
+    // 删除教程和图片
+    const toDelete = Object.values(state.tutorials).filter(x => x.categoryId === cat.id);
+    for (const tut of toDelete) {
+      for (const imgId of (tut.imageIds || [])) {
+        await deleteImageBlob(imgId);
+      }
+      delete state.tutorials[tut.id];
+    }
+    state.categories = state.categories.filter(c => c.id !== cat.id);
+    if (state.categories.length === 0) {
+      const c = { id: uid(), name: '第一大类', tags: [] };
+      state.categories.push(c);
+      state.activeCategoryId = c.id;
+    } else if (state.activeCategoryId === cat.id) {
+      state.activeCategoryId = state.categories[0].id;
+    }
+    filterTagIds.clear();
+    selectedTutorialIds.clear();
+    await saveState();
+    render();
+    return;
+  }
+  // 添加大类
+  if (t.id === 'addCategory') {
+    const name = prompt('输入新大类名称：', '新大类');
+    if (name && name.trim()) {
+      const c = { id: uid(), name: name.trim(), tags: [] };
+      state.categories.push(c);
+      state.activeCategoryId = c.id;
+      filterTagIds.clear();
+      selectedTutorialIds.clear();
+      await saveState();
+      render();
+    }
+    return;
+  }
+
+  // 标签筛选切换
+  const chip = t.closest('.tag-chip[data-id]');
+  if (chip && !chip.classList.contains('small')) {
+    const id = chip.dataset.id;
+    if (filterTagIds.has(id)) filterTagIds.delete(id);
+    else filterTagIds.add(id);
+    render();
+    return;
+  }
+  // 筛选模式
+  const modeBtn = t.closest('.mode-btn');
+  if (modeBtn) {
+    filterMode = modeBtn.dataset.mode;
+    render();
+    return;
+  }
+  // 添加标签
+  if (t.id === 'addTagBtn') {
+    const name = prompt('输入新标签名称：');
+    if (name && name.trim()) {
+      const cat = currentCategory();
+      if (cat.tags.some(x => x.name === name.trim())) {
+        toast('标签已存在');
+        return;
+      }
+      cat.tags.push({ id: uid(), name: name.trim() });
+      await saveState();
+      render();
+    }
+    return;
+  }
+  // 管理标签
+  if (t.id === 'manageTagsBtn') {
+    openTagManager();
+    return;
+  }
+
+  // 视图切换
+  const viewBtn = t.closest('#viewSwitch button');
+  if (viewBtn) {
+    state.view = viewBtn.dataset.view;
+    await saveState();
+    render();
+    return;
+  }
+
+  // 排序字段
+  // 排序方向
+  if (t.id === 'sortDirBtn') {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    render();
+    return;
+  }
+
+  // 主题切换
+  if (t.id === 'themeBtn') {
+    state.theme = (state.theme % 3) + 1;
+    await saveState();
+    render();
+    return;
+  }
+
+  // 导出
+  if (t.id === 'exportBtn') {
+    await exportZip();
+    return;
+  }
+  // 导入
+  if (t.id === 'importBtn') {
+    document.getElementById('importFile').click();
+    return;
+  }
+
+  // 取消选择
+  if (t.id === 'clearSelection') {
+    selectedTutorialIds.clear();
+    render();
+    return;
+  }
+  // 删除选中
+  if (t.id === 'deleteSelected') {
+    if (!confirm(`确定删除选中的 ${selectedTutorialIds.size} 个教程吗？`)) return;
+    if (!confirm('再次确认：删除后不可恢复，确定删除？')) return;
+    for (const id of selectedTutorialIds) {
+      await deleteTutorialById(id);
+    }
+    selectedTutorialIds.clear();
+    await saveState();
+    render();
+    return;
+  }
+  // 空状态添加教程
+  if (t.id === 'addTutorialEmpty') {
+    await addTutorial();
+    return;
+  }
+  // 单个删除
+  const delBtn = t.closest('[data-del]');
+  if (delBtn) {
+    e.stopPropagation();
+    const id = delBtn.dataset.del;
+    if (!confirm('确定删除这个教程吗？')) return;
+    await deleteTutorialById(id);
+    selectedTutorialIds.delete(id);
+    await saveState();
+    render();
+    return;
+  }
+  // 多选复选框
+  const check = t.closest('[data-check]');
+  if (check) {
+    e.stopPropagation();
+    const id = check.dataset.check;
+    if (check.checked) selectedTutorialIds.add(id);
+    else selectedTutorialIds.delete(id);
+    renderSelectionBar();
+    return;
+  }
+  // 打开详情
+  const openEl = t.closest('[data-open]');
+  if (openEl && !t.closest('.card-check')) {
+    openDetail(openEl.dataset.open);
+    return;
+  }
+});
+
+// 排序字段 change
+document.addEventListener('change', async e => {
+  if (e.target.id === 'sortBySelect') {
+    sortBy = e.target.value;
+    render();
+    return;
+  }
+  // 标题输入框直接编辑
+  const titleInput = e.target.closest('[data-title]');
+  if (titleInput) {
+    const id = titleInput.dataset.title;
+    const tut = state.tutorials[id];
+    if (tut) {
+      tut.title = titleInput.value;
+      await saveState();
+    }
+    return;
+  }
+});
+
+// ==================== 教程增删 ====================
+async function addTutorial() {
+  const cat = currentCategory();
+  if (!cat) return;
+  const id = uid();
+  state.tutorials[id] = {
+    id,
+    categoryId: cat.id,
+    title: '',
+    coverImageId: null,
+    imageIds: [],
+    links: [],
+    note: '',
+    createdAt: Date.now(),
+    tagIds: []
+  };
+  await saveState();
+  render();
+  openDetail(id);
+}
+
+async function deleteTutorialById(id) {
+  const tut = state.tutorials[id];
+  if (!tut) return;
+  for (const imgId of (tut.imageIds || [])) {
+    await deleteImageBlob(imgId);
+  }
+  delete state.tutorials[id];
+}
+
+// ==================== 详情弹窗 ====================
+let currentDetailId = null;
+
+function openDetail(id) {
+  const t = state.tutorials[id];
+  if (!t) return;
+  currentDetailId = id;
+  renderDetailModal();
+}
+
+function closeDetail() {
+  currentDetailId = null;
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function renderDetailModal() {
+  const id = currentDetailId;
+  const t = state.tutorials[id];
+  if (!t) { closeDetail(); return; }
+  const cat = state.categories.find(c => c.id === t.categoryId);
+  const root = document.getElementById('modalRoot');
+
+  const tagsHtml = (t.tagIds || []).map(tagId => {
+    const tag = findTag(cat, tagId);
+    if (!tag) return '';
+    const c = tagColor(tag.name);
+    return `<span class="detail-tag-edit" style="background:${c};color:${tagTextColor(c)}">
+      ${escapeHtml(tag.name)}
+      <button data-remove-tag="${tag.id}">✕</button>
+    </span>`;
+  }).join('');
+
+  const availableTags = (cat.tags || []).filter(tag => !(t.tagIds || []).includes(tag.id));
+  const tagSelect = availableTags.length > 0
+    ? `<select id="addTagSelect">
+        <option value="">选择标签…</option>
+        ${availableTags.map(tag => `<option value="${tag.id}">${escapeHtml(tag.name)}</option>`).join('')}
+      </select>
+      <button class="btn" id="addTagToTutorial">添加</button>`
+    : `<span class="muted">没有更多可用标签，请先在标签栏添加</span>`;
+
+  const imagesHtml = (t.imageIds || []).map(imgId => `
+    <div class="image-item ${imgId === t.coverImageId ? 'is-cover' : ''}">
+      <img data-image-id="${imgId}" alt="">
+      <div class="img-actions">
+        <button data-set-cover="${imgId}">${imgId === t.coverImageId ? '封面' : '设封面'}</button>
+        <button data-remove-image="${imgId}">删除</button>
+      </div>
+    </div>
+  `).join('');
+
+  const linksHtml = (t.links || []).map((link, i) => `
+    <div class="link-row">
+      <input type="text" data-link-url="${i}" value="${escapeHtml(link.url)}" placeholder="https://…">
+      <input type="text" data-link-label="${i}" value="${escapeHtml(link.label || '')}" placeholder="备注名（可选）" style="max-width:140px">
+      <button data-remove-link="${i}">删除</button>
+    </div>
+  `).join('');
+
+  root.innerHTML = `
+    <div class="modal-overlay" id="detailOverlay">
+      <div class="modal" id="detailModal">
+        <button class="modal-close" id="closeDetail">✕</button>
+        <h2>教程详情</h2>
+
+        <label>标题</label>
+        <input type="text" id="detailTitle" value="${escapeHtml(t.title || '')}" placeholder="输入标题">
+
+        <label>封面</label>
+        <div>
+          ${t.coverImageId
+            ? `<img class="detail-cover" data-image-id="${t.coverImageId}" alt="">`
+            : `<div class="detail-cover" style="display:flex;align-items:center;justify-content:center;color:#fff">无封面</div>`}
+        </div>
+
+        <label>图片（可上传多张，封面与详情图可共用）</label>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <input type="file" id="detailImageInput" accept="image/*" multiple>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px">
+            <input type="checkbox" id="compressToggle" checked> 压缩图片
+          </label>
+        </div>
+        <div class="image-grid" id="detailImageGrid">${imagesHtml}</div>
+
+        <label>链接</label>
+        <div class="link-list" id="detailLinkList">${linksHtml}</div>
+        <button class="btn" id="addLinkBtn" style="margin-top:6px">＋ 添加链接</button>
+
+        <label>备注（详情内小一号字体显示）</label>
+        <textarea id="detailNote" placeholder="备注…">${escapeHtml(t.note || '')}</textarea>
+
+        <label>标签</label>
+        <div class="detail-tags">${tagsHtml || '<span class="muted">暂无标签</span>'}</div>
+        <div style="display:flex;gap:6px;margin-top:6px;align-items:center">${tagSelect}</div>
+
+        <div class="detail-time">上传时间：${formatTime(t.createdAt)}</div>
+      </div>
+    </div>
+  `;
+  loadImages();
+  bindDetailEvents();
+}
+
+function bindDetailEvents() {
+  const root = document.getElementById('modalRoot');
+  if (!root) return;
+  const id = currentDetailId;
+  const t = state.tutorials[id];
+
+  document.getElementById('closeDetail').onclick = closeDetail;
+  document.getElementById('detailOverlay').addEventListener('click', e => {
+    if (e.target.id === 'detailOverlay') closeDetail();
+  });
+
+  document.getElementById('detailTitle').addEventListener('change', async e => {
+    t.title = e.target.value;
+    await saveState();
+    render();
+  });
+
+  document.getElementById('detailNote').addEventListener('change', async e => {
+    t.note = e.target.value;
+    await saveState();
+  });
+
+  // 图片上传
+  document.getElementById('detailImageInput').addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []);
+    const compress = document.getElementById('compressToggle').checked;
+    for (const file of files) {
+      try {
+        const blob = await processImageFile(file, compress);
+        const imgId = uid();
+        await putImageBlob(imgId, blob);
+        t.imageIds = t.imageIds || [];
+        t.imageIds.push(imgId);
+        if (!t.coverImageId) t.coverImageId = imgId;
+      } catch (err) {
+        toast('图片处理失败：' + err.message);
+      }
+    }
+    await saveState();
+    renderDetailModal();
+    render();
+  });
+
+  // 图片操作
+  root.querySelectorAll('[data-set-cover]').forEach(btn => {
+    btn.onclick = async () => {
+      t.coverImageId = btn.dataset.setCover;
+      await saveState();
+      renderDetailModal();
+      render();
+    };
+  });
+  root.querySelectorAll('[data-remove-image]').forEach(btn => {
+    btn.onclick = async () => {
+      const imgId = btn.dataset.removeImage;
+      if (!confirm('删除这张图片？')) return;
+      t.imageIds = (t.imageIds || []).filter(x => x !== imgId);
+      if (t.coverImageId === imgId) t.coverImageId = t.imageIds[0] || null;
+      await deleteImageBlob(imgId);
+      await saveState();
+      renderDetailModal();
+      render();
+    };
+  });
+
+  // 链接
+  document.getElementById('addLinkBtn').onclick = async () => {
+    t.links = t.links || [];
+    t.links.push({ url: '', label: '' });
+    await saveState();
+    renderDetailModal();
+  };
+  root.querySelectorAll('[data-link-url]').forEach(input => {
+    input.onchange = async () => {
+      t.links[parseInt(input.dataset.linkUrl)].url = input.value;
+      await saveState();
+    };
+  });
+  root.querySelectorAll('[data-link-label]').forEach(input => {
+    input.onchange = async () => {
+      t.links[parseInt(input.dataset.linkLabel)].label = input.value;
+      await saveState();
+    };
+  });
+  root.querySelectorAll('[data-remove-link]').forEach(btn => {
+    btn.onclick = async () => {
+      t.links.splice(parseInt(btn.dataset.removeLink), 1);
+      await saveState();
+      renderDetailModal();
+    };
+  });
+
+  // 标签添加
+  const addTagBtn = document.getElementById('addTagToTutorial');
+  if (addTagBtn) {
+    addTagBtn.onclick = async () => {
+      const sel = document.getElementById('addTagSelect');
+      if (!sel.value) return;
+      t.tagIds = t.tagIds || [];
+      if (!t.tagIds.includes(sel.value)) t.tagIds.push(sel.value);
+      await saveState();
+      renderDetailModal();
+      render();
+    };
+  }
+  // 标签移除
+  root.querySelectorAll('[data-remove-tag]').forEach(btn => {
+    btn.onclick = async () => {
+      const tagId = btn.dataset.removeTag;
+      t.tagIds = (t.tagIds || []).filter(x => x !== tagId);
+      await saveState();
+      renderDetailModal();
+      render();
+    };
+  });
+}
+
+// ==================== 标签管理弹窗 ====================
+function openTagManager() {
+  const cat = currentCategory();
+  const root = document.getElementById('modalRoot');
+  const rows = (cat.tags || []).map(tag => `
+    <div class="link-row" style="margin-bottom:6px">
+      <input type="text" data-tag-name="${tag.id}" value="${escapeHtml(tag.name)}">
+      <button data-tag-rename="${tag.id}">重命名</button>
+      <button data-tag-delete="${tag.id}">删除</button>
+    </div>
+  `).join('') || '<span class="muted">暂无标签</span>';
+
+  root.innerHTML = `
+    <div class="modal-overlay" id="tagOverlay">
+      <div class="modal">
+        <button class="modal-close" id="closeTagManager">✕</button>
+        <h2>管理标签 - ${escapeHtml(cat.name)}</h2>
+        <div id="tagManagerList">${rows}</div>
+        <div style="margin-top:10px;display:flex;gap:6px">
+          <input type="text" id="newTagName" placeholder="新标签名称" style="flex:1">
+          <button class="btn primary" id="createTagBtn">添加</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('closeTagManager').onclick = closeTagManager;
+  document.getElementById('tagOverlay').addEventListener('click', e => {
+    if (e.target.id === 'tagOverlay') closeTagManager();
+  });
+  document.getElementById('createTagBtn').onclick = async () => {
+    const name = document.getElementById('newTagName').value.trim();
+    if (!name) return;
+    if (cat.tags.some(x => x.name === name)) { toast('标签已存在'); return; }
+    cat.tags.push({ id: uid(), name });
+    await saveState();
+    openTagManager();
+    render();
+  };
+  root.querySelectorAll('[data-tag-rename]').forEach(btn => {
+    btn.onclick = async () => {
+      const tagId = btn.dataset.tagRename;
+      const input = root.querySelector(`[data-tag-name="${tagId}"]`);
+      const newName = input.value.trim();
+      if (!newName) return;
+      const tag = cat.tags.find(x => x.id === tagId);
+      if (!tag) return;
+      if (cat.tags.some(x => x.id !== tagId && x.name === newName)) {
+        toast('标签名重复');
+        return;
+      }
+      tag.name = newName;
+      await saveState();
+      openTagManager();
+      render();
+    };
+  });
+  root.querySelectorAll('[data-tag-delete]').forEach(btn => {
+    btn.onclick = async () => {
+      const tagId = btn.dataset.tagDelete;
+      if (!confirm('删除该标签？关联教程会自动移除该标签。')) return;
+      cat.tags = cat.tags.filter(x => x.id !== tagId);
+      // 从所有教程移除
+      for (const tut of Object.values(state.tutorials)) {
+        if (tut.categoryId === cat.id && tut.tagIds) {
+          tut.tagIds = tut.tagIds.filter(x => x !== tagId);
+        }
+      }
+      filterTagIds.delete(tagId);
+      await saveState();
+      openTagManager();
+      render();
+    };
+  });
+}
+function closeTagManager() {
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+// ==================== 图片压缩 ====================
+function processImageFile(file, compress) {
+  if (!compress) return Promise.resolve(file);
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSize = 2048;
+      let { width, height } = img;
+      if (width > maxSize || height > maxSize) {
+        const ratio = Math.min(maxSize / width, maxSize / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('压缩失败'));
+      }, 'image/jpeg', 0.8);
+    };
+    img.onerror = () => reject(new Error('图片加载失败'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ==================== ZIP 导入导出 ====================
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportZip(silent = false) {
+  try {
+    const zip = new JSZip();
+    zip.file('data.json', JSON.stringify(state, null, 2));
+    const imgFolder = zip.folder('images');
+    const keys = await idbAllKeys('images');
+    for (const key of keys) {
+      const blob = await getImageBlob(key);
+      if (blob) {
+        const ext = (blob.type && blob.type.split('/')[1]) || 'png';
+        imgFolder.file(`${key}.${ext}`, blob);
+      }
+    }
+    const content = await zip.generateAsync({ type: 'blob' });
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    downloadBlob(content, `diy-backup-${ts}.zip`);
+    if (!silent) toast('已导出备份');
+    return true;
+  } catch (err) {
+    toast('导出失败：' + err.message);
+    return false;
+  }
+}
+
+async function importZip(file) {
+  try {
+    const zip = await JSZip.loadAsync(file);
+    const dataFile = zip.file('data.json');
+    if (!dataFile) throw new Error('备份中缺少 data.json');
+    const data = JSON.parse(await dataFile.async('string'));
+    if (!data.categories || !data.tutorials) throw new Error('data.json 格式不正确');
+
+    // 读取图片
+    const images = {};
+    const imgFolder = zip.folder('images');
+    if (imgFolder) {
+      for (const [name, f] of Object.entries(imgFolder.files)) {
+        if (f.dir) continue;
+        const base = name.replace(/^images\//, '').replace(/\.[^.]+$/, '');
+        const blob = await f.async('blob');
+        images[base] = blob;
+      }
+    }
+
+    // 先自动导出当前备份
+    await exportZip(true);
+    toast('已自动导出当前备份');
+
+    if (!confirm('导入将覆盖当前所有数据，确定继续吗？')) return;
+
+    // 清空并写入
+    await idbClear('images');
+    await idbClear('kv');
+    urlCache.forEach(url => URL.revokeObjectURL(url));
+    urlCache.clear();
+
+    for (const [id, blob] of Object.entries(images)) {
+      await idbPut('images', id, blob);
+    }
+    state = data;
+    // 确保必要字段
+    state.theme = state.theme || 1;
+    state.view = state.view || 'medium';
+    if (!state.activeCategoryId || !state.categories.some(c => c.id === state.activeCategoryId)) {
+      state.activeCategoryId = state.categories[0] && state.categories[0].id;
+    }
+    await saveState();
+    filterTagIds.clear();
+    selectedTutorialIds.clear();
+    render();
+    toast('导入完成');
+  } catch (err) {
+    toast('导入失败：' + err.message, 3000);
+  }
+}
+
+document.getElementById('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await importZip(file);
+});
+
+// ==================== 启动 ====================
+(async function init() {
+  await loadState();
+  render();
+})();
+</script>
+</body>
+</html>
