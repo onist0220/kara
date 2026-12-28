@@ -302,7 +302,8 @@ header button:hover { background: var(--primary); color: #fff; }
 <header>
   <h1>ONIST-CHAOS</h1>
   <div class="controls">
-    <button id="themeBtn">切换主题</button>
+    <button id="addTutorialBtn">＋ 添加教程</button>
+<button id="themeBtn">切换主题</button>
     <div class="view-switch" id="viewSwitch">
       <button data-view="large">大</button>
       <button data-view="medium">中</button>
@@ -902,7 +903,7 @@ document.addEventListener('click', async e => {
     return;
   }
   // 空状态添加教程
-  if (t.id === 'addTutorialEmpty') {
+  if (t.id === 'addTutorialEmpty' || t.id === 'addTutorialBtn') {
     await addTutorial();
     return;
   }
